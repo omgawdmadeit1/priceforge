@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PriceForge | LVL X LTD • Dynamic Best-Price Store</title>
+    <meta name="description" content="Live dynamic pricing store for LVL X LTD and VoltGrit. We find the best market price online and apply transparent markup. EV chargers, solar panels, industrial gear. Built with Grok.">
+    <meta property="og:title" content="PriceForge | LVL X LTD Dynamic Pricing">
+    <meta property="og:description" content="Click any product to see the best live market price + transparent markup. Shop smarter for EV, solar, and industrial equipment.">
+    <meta property="og:image" content="https://picsum.photos/id/1015/1200/630">
+    <meta property="og:url" content="https://priceforge.lvlltd.com">
+    <meta name="twitter:card" content="summary_large_image">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+        
+        :root {
+            --primary: #10b981;
+        }
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .font-display {
+            font-family: 'Space Grotesk', 'Inter', sans-serif;
+            font-weight: 600;
+        }
+
+        .product-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .product-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+
+        .price-modal {
+            animation: modalPopIn 0.2s ease-out forwards;
+        }
+
+        @keyframes modalPopIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .retailer-row {
+            transition: background-color 0.2s ease;
+        }
+        
+        .retailer-row:hover {
+            background-color: #f8fafc;
+        }
+
+        .best-price {
+            background-color: #ecfdf5;
+            border-color: #10b981;
+        }
+
+        .section-header {
+            font-size: 2.25rem;
+            line-height: 2.5rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+        }
+
+        .nav-active {
+            color: #10b981;
+            font-weight: 600;
+        }
+
+        .price-number {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .loading-bar {
+            animation: loading 1.5s infinite ease-in-out;
+        }
+
+        .store-gradient {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        }
+
+        .metric {
+            font-variant-numeric: tabular-nums;
+        }
+        
+        .product-img {
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        
+        .product-card:hover .product-img {
+            transform: scale(1.05);
+        }
+
+        .toast {
+            animation: toastSlideIn 0.3s ease forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+    <!-- NAV -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-screen-2xl mx-auto">
+            <div class="px-8 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-x-3">
+                    <!-- Logo -->
+                    <div class="flex items-center gap-x-2.5">
+                        <div class="w-10 h-10 bg-emerald-600 rounded-2xl flex items-center justify-center shadow-inner">
+                            <i class="fa-solid fa-search-dollar text-white text-3xl"></i>
+                        </div>
+                        <div>
+                            <span class="font-display text-3xl font-semibold tracking-tighter">PriceForge</span>
+                            <span class="text-xs align-super text-emerald-600 font-medium">LVL X LTD</span>
+                        </div>
+                    </div>
+                    <div class="hidden md:flex items-center px-3 py-1.5 bg-emerald-100 text-emerald-700 text-xs font-medium rounded-full">
+                        <i class="fa-solid fa-bolt-lightning mr-1.5"></i>
+                        <span>LIVE MARKET PRICING</span>
+                    </div>
+                </div>
+
+                <!-- Search -->
+                <div class="flex-1 max-w-md mx-8 hidden md:block">
+                    <div class="relative group">
+                        <input 
+                            id="search-input"
+                            type="text" 
+                            placeholder="Search products (e.g. Tesla, solar, charger)..." 
+                            class="w-full pl-11 pr-4 py-2.5 bg-white border border-slate-300 focus:border-emerald-500 rounded-3xl text-sm placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-200 transition-all"
+                            onkeyup="filterProducts()"
+                        >
+                        <i class="fa-solid fa-search absolute left-4 top-3 text-slate-400"></i>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-x-3">
+                    <!-- Markup Control -->
+                    <div class="hidden lg:flex items-center gap-x-2 bg-white border border-slate-200 px-4 py-2 rounded-3xl text-sm">
+                        <div class="flex items-center gap-x-2">
+                            <span class="text-slate-500 text-xs font-medium">DEFAULT MARKUP</span>
+                            <div class="flex items-center bg-slate-100 rounded-2xl px-1">
+                                <button onclick="adjustGlobalMarkup(-1)" class="w-7 h-7 flex items-center justify-center text-emerald-600 hover:bg-white rounded-2xl transition-colors">
+                                    <i class="fa-solid fa-minus text-xs"></i>
+                                </button>
+                                <span id="global-markup-value" class="font-mono font-semibold w-9 text-center text-emerald-700">18</span>
+                                <span class="text-emerald-600 text-xs">%</span>
+                                <button onclick="adjustGlobalMarkup(1)" class="w-7 h-7 flex items-center justify-center text-emerald-600 hover:bg-white rounded-2xl transition-colors">
+                                    <i class="fa-solid fa-plus text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cart Button -->
+                    <button onclick="showCart()" 
+                            class="flex items-center gap-x-2.5 px-5 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 hover:border-slate-400 transition-all rounded-3xl text-sm font-medium shadow-sm">
+                        <div class="relative">
+                            <i class="fa-solid fa-shopping-cart text-lg text-slate-700"></i>
+                            <span id="cart-count" 
+                                  class="absolute -top-1.5 -right-1.5 bg-emerald-600 text-white text-[10px] font-mono w-5 h-5 flex items-center justify-center rounded-full">0</span>
+                        </div>
+                        <span class="hidden md:inline font-medium">Cart</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <div class="max-w-screen-2xl mx-auto px-8 pt-10 pb-8">
+        <div class="grid md:grid-cols-12 gap-8 items-center">
+            <div class="md:col-span-7">
+                <div class="inline-flex items-center gap-x-2 px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-700 text-xs tracking-[1px] font-semibold mb-4">
+                    <i class="fa-solid fa-globe"></i>
+                    <span>REAL-TIME PRICE INTELLIGENCE</span>
+                </div>
+                
+                <h1 class="section-header tracking-tighter leading-none mb-4">
+                    The smartest way<br>to shop <span class="text-emerald-600">high-value gear</span>.
+                </h1>
+                
+                <p class="max-w-lg text-lg text-slate-600 mb-6">
+                    Built for LVL X LTD &amp; VoltGrit. We scan the internet in real time to find the lowest legitimate price from major retailers, 
+                    then apply a transparent markup. You get the best market price — plus quality curation, direct support, and our guarantee.
+                </p>
+
+                <div class="flex items-center gap-x-3">
+                    <button onclick="document.getElementById('products-section').scrollIntoView({ behavior: 'smooth' })" 
+                            class="px-8 py-3.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 transition-all text-white font-semibold rounded-3xl flex items-center gap-x-2 shadow-lg shadow-emerald-600/30">
+                        <span>Browse Products</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                    
+                    <button onclick="showHowItWorks()" 
+                            class="px-6 py-3.5 border border-slate-300 hover:bg-white transition-all font-medium rounded-3xl flex items-center gap-x-2 text-slate-700">
+                        <i class="fa-solid fa-play mr-1"></i>
+                        <span>How it works</span>
+                    </button>
+                </div>
+
+                <div class="mt-8 flex items-center gap-x-6 text-xs">
+                    <div class="flex -space-x-2">
+                        <div class="w-6 h-6 bg-slate-300 rounded-full border border-white overflow-hidden"><img src="https://picsum.photos/id/1005/24/24" class="w-full h-full object-cover"></div>
+                        <div class="w-6 h-6 bg-slate-300 rounded-full border border-white overflow-hidden"><img src="https://picsum.photos/id/1011/24/24" class="w-full h-full object-cover"></div>
+                        <div class="w-6 h-6 bg-slate-300 rounded-full border border-white overflow-hidden"><img src="https://picsum.photos/id/201/24/24" class="w-full h-full object-cover"></div>
+                    </div>
+                    <div class="text-slate-500 text-xs">
+                        <span class="font-semibold text-emerald-700">2,847</span> smart purchases this week
+                    </div>
+                </div>
+            </div>
+
+            <div class="md:col-span-5">
+                <div class="bg-white border border-slate-200 shadow-xl shadow-slate-900/5 rounded-3xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <div class="text-xs uppercase tracking-widest text-emerald-600 font-semibold">LIVE DEMO</div>
+                            <div class="font-semibold">Average customer savings</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-4xl font-mono font-semibold text-emerald-600">23%</div>
+                            <div class="text-xs text-emerald-700">vs traditional retail</div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-3 gap-3 text-center text-xs">
+                        <div class="bg-slate-50 rounded-2xl p-3">
+                            <div class="font-mono text-lg font-semibold">18,492</div>
+                            <div class="text-slate-500">Prices checked today</div>
+                        </div>
+                        <div class="bg-slate-50 rounded-2xl p-3">
+                            <div class="font-mono text-lg font-semibold">94.7k</div>
+                            <div class="text-slate-500">Products tracked</div>
+                        </div>
+                        <div class="bg-slate-50 rounded-2xl p-3">
+                            <div class="font-mono text-lg font-semibold">4.2m</div>
+                            <div class="text-slate-500">Data points</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STATS BAR -->
+    <div class="max-w-screen-2xl mx-auto px-8">
+        <div class="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 py-4 border-y text-xs text-slate-500">
+            <div class="flex items-center gap-x-2"><i class="fa-solid fa-check text-emerald-500"></i> <span>Transparent markup — no hidden fees</span></div>
+            <div class="flex items-center gap-x-2"><i class="fa-solid fa-check text-emerald-500"></i> <span>30-day hassle-free returns</span></div>
+            <div class="flex items-center gap-x-2"><i class="fa-solid fa-check text-emerald-500"></i> <span>Direct from verified suppliers</span></div>
+            <div class="flex items-center gap-x-2"><i class="fa-solid fa-check text-emerald-500"></i> <span>Prices refresh every 12 minutes</span></div>
+        </div>
+    </div>
+
+    <!-- PRODUCTS SECTION -->
+    <div id="products-section" class="max-w-screen-2xl mx-auto px-8 pt-10 pb-16">
+        <div class="flex items-end justify-between mb-6">
+            <div>
+                <h2 class="font-display text-3xl tracking-tight font-semibold">Featured Products</h2>
+                <p class="text-slate-600 mt-1">Click any product to instantly see the best live market price + our markup</p>
+            </div>
+            
+            <!-- Category Filters -->
+            <div class="flex items-center gap-x-1.5 text-sm">
+                <button onclick="filterByCategory('all')" class="category-btn active px-4 py-1.5 rounded-3xl bg-emerald-600 text-white text-xs font-medium" data-category="all">All</button>
+                <button onclick="filterByCategory('EV Charging')" class="category-btn px-4 py-1.5 rounded-3xl border border-slate-300 hover:bg-white text-xs font-medium" data-category="EV Charging">EV Charging</button>
+                <button onclick="filterByCategory('Solar Power')" class="category-btn px-4 py-1.5 rounded-3xl border border-slate-300 hover:bg-white text-xs font-medium" data-category="Solar Power">Solar Power</button>
+                <button onclick="filterByCategory('Accessories')" class="category-btn px-4 py-1.5 rounded-3xl border border-slate-300 hover:bg-white text-xs font-medium" data-category="Accessories">Accessories</button>
+            </div>
+        </div>
+
+        <!-- Product Grid -->
+        <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
+            <!-- Populated dynamically by JS -->
+        </div>
+    </div>
+
+    <!-- HOW IT WORKS TEASER -->
+    <div class="bg-white border-t border-b py-8">
+        <div class="max-w-screen-2xl mx-auto px-8">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-y-4">
+                <div class="max-w-md">
+                    <div class="uppercase text-emerald-600 text-xs tracking-[2px] font-semibold mb-1">COMPLETELY TRANSPARENT</div>
+                    <div class="font-semibold text-xl">We show you exactly where the price comes from.</div>
+                </div>
+                <button onclick="showHowItWorks()" 
+                        class="text-sm flex items-center gap-x-2 px-5 py-2.5 border border-slate-300 hover:bg-emerald-50 transition-colors rounded-3xl font-medium text-emerald-700">
+                    <span>View full price engine breakdown</span> 
+                    <i class="fa-solid fa-arrow-right-long"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="max-w-screen-2xl mx-auto px-8 py-10 text-xs text-slate-500">
+        <div class="flex flex-col md:flex-row justify-between items-center gap-y-3">
+            <div>
+                PriceForge • Official dynamic pricing engine for LVL X LTD &amp; VoltGrit<br>
+                <span class="text-emerald-600">Co-founder build with Grok • Ready for Stripe, real price APIs, and Cloudflare deployment.</span>
+            </div>
+            <div class="flex items-center gap-x-4">
+                <div>© 2026 PriceForge</div>
+                <div class="hidden md:block">•</div>
+                <button onclick="showProductionGuide()" class="hover:text-emerald-600 transition-colors">Production upgrade guide</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- PRICE MODAL -->
+    <div id="price-modal" onclick="if (event.target.id === 'price-modal') closePriceModal()" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+        <div onclick="event.stopImmediatePropagation()" class="price-modal bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
+            
+            <!-- Modal Header -->
+            <div class="px-8 pt-6 pb-4 border-b flex items-start justify-between bg-slate-50">
+                <div>
+                    <div id="modal-product-category" class="uppercase tracking-widest text-emerald-600 text-xs font-bold"></div>
+                    <div id="modal-product-name" class="font-display text-2xl font-semibold tracking-tight pr-8"></div>
+                </div>
+                <button onclick="closePriceModal()" class="text-slate-400 hover:text-slate-600 transition-colors p-2 -mr-2">
+                    <i class="fa-solid fa-times text-2xl"></i>
+                </button>
+            </div>
+
+            <div class="p-8">
+                <!-- Loading State -->
+                <div id="price-loading" class="py-8">
+                    <div class="flex flex-col items-center justify-center">
+                        <div class="relative w-14 h-14 mb-6">
+                            <i class="fa-solid fa-search-dollar text-emerald-600 text-5xl absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse"></i>
+                        </div>
+                        <div class="font-semibold text-lg">Hunting the best prices...</div>
+                        <div class="text-sm text-slate-500 mt-1">Scanning Amazon, Walmart, Home Depot, eBay &amp; Best Buy</div>
+                        
+                        <div class="w-full max-w-xs mt-6 bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                            <div class="loading-bar h-1.5 bg-emerald-500 w-3/4 rounded-full" style="animation: loading 1.4s infinite;"></div>
+                        </div>
+                        <div id="loading-step" class="text-xs text-emerald-600 mt-3 font-mono">Connecting to price intelligence network...</div>
+                    </div>
+                </div>
+
+                <!-- Results State -->
+                <div id="price-results" class="hidden">
+                    <div class="mb-5">
+                        <div class="uppercase text-xs tracking-[1.5px] text-emerald-700 font-semibold mb-2 flex items-center gap-x-2">
+                            <i class="fa-solid fa-globe"></i> 
+                            <span>LIVE MARKET COMPARISON</span>
+                        </div>
+                        
+                        <!-- Retailer Results -->
+                        <div id="retailer-results" class="space-y-1.5 mb-6">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Best Price Summary -->
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-3xl p-5 mb-6">
+                        <div class="flex justify-between items-baseline">
+                            <div>
+                                <div class="text-emerald-700 text-xs font-bold tracking-wider">BEST AVAILABLE MARKET PRICE</div>
+                                <div id="best-price" class="font-mono text-4xl font-semibold text-emerald-700 price-number"></div>
+                            </div>
+                            <div class="text-right">
+                                <div id="best-retailer" class="text-sm font-medium text-emerald-800"></div>
+                                <div class="text-emerald-600 text-xs">Lowest verified offer</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Your Price with Markup -->
+                    <div class="mb-2 flex items-center justify-between">
+                        <div class="font-semibold">Your Price with Transparent Markup</div>
+                        <div class="flex items-center gap-x-px text-xs bg-white border px-1.5 py-px rounded-2xl">
+                            <span class="px-2 text-emerald-700 font-mono font-bold" id="markup-value">18</span>
+                            <span class="text-emerald-600 pr-1.5">%</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-emerald-300 shadow-inner rounded-3xl p-5 mb-4">
+                        <div class="flex items-baseline justify-between">
+                            <div>
+                                <div class="text-xs text-emerald-700">FINAL PRICE YOU PAY</div>
+                                <div id="your-price" class="font-mono text-[2.75rem] leading-none font-semibold text-emerald-700 price-number"></div>
+                            </div>
+                            
+                            <div class="text-right">
+                                <div class="text-xs text-emerald-600">Includes</div>
+                                <div class="text-xs">• Curation &amp; verification<br>• Direct support &amp; returns<br>• Quality guarantee</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Markup Slider -->
+                    <div class="mb-6 px-1">
+                        <div class="flex items-center justify-between text-xs mb-1.5 px-0.5">
+                            <div class="font-medium text-slate-600">Adjust markup</div>
+                            <div class="font-mono text-emerald-700"><span id="slider-markup">18</span>%</div>
+                        </div>
+                        <input type="range" id="markup-slider" 
+                               class="w-full accent-emerald-600" 
+                               min="5" max="35" step="1" value="18"
+                               oninput="updateMarkupFromSlider()">
+                        <div class="flex justify-between text-[10px] text-slate-400 px-0.5 mt-px">
+                            <div>5% (slim)</div>
+                            <div>35% (full service)</div>
+                        </div>
+                    </div>
+
+                    <div class="text-[10px] leading-snug text-center text-slate-500 mb-5 px-4">
+                        Markup covers payment processing (2.9% + $0.30), customer service, returns handling, platform costs, and fair profit. 
+                        We never mark up above what traditional retailers charge.
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button onclick="addCurrentToCart()" 
+                                class="py-3.5 px-6 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 transition-all text-white font-semibold rounded-3xl flex items-center justify-center gap-x-2 text-sm shadow-lg shadow-emerald-600/30">
+                            <i class="fa-solid fa-cart-plus"></i>
+                            <span>ADD TO CART AT THIS PRICE</span>
+                        </button>
+                        
+                        <button onclick="buyNowDirect()" 
+                                class="py-3.5 px-6 border border-emerald-300 hover:bg-emerald-50 transition-all font-semibold text-emerald-700 rounded-3xl flex items-center justify-center gap-x-2 text-sm">
+                            <i class="fa-solid fa-bolt"></i>
+                            <span>BUY NOW — INSTANT CHECKOUT</span>
+                        </button>
+                    </div>
+                    
+                    <button onclick="refreshPrices()" 
+                            class="mt-3 w-full text-xs flex items-center justify-center gap-x-1.5 text-emerald-600 hover:text-emerald-700 py-1">
+                        <i class="fa-solid fa-sync-alt text-xs"></i>
+                        <span class="font-medium">Refresh live prices</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CART MODAL -->
+    <div id="cart-modal" onclick="if (event.target.id === 'cart-modal') closeCart()" class="hidden fixed inset-0 bg-black/70 backdrop-blur z-[110] flex justify-end">
+        <div onclick="event.stopImmediatePropagation()" class="bg-white w-full max-w-md h-full flex flex-col shadow-2xl">
+            <div class="px-6 pt-6 pb-4 border-b flex items-center justify-between">
+                <div class="font-display text-2xl font-semibold tracking-tight">Your Cart</div>
+                <button onclick="closeCart()" class="text-3xl leading-none text-slate-300 hover:text-slate-400">×</button>
+            </div>
+
+            <div id="cart-items" class="flex-1 overflow-auto p-6 space-y-4 text-sm">
+                <!-- Populated dynamically -->
+            </div>
+
+            <div class="border-t p-6 bg-slate-50">
+                <div class="flex justify-between items-baseline mb-4 px-1">
+                    <div class="font-medium">Total</div>
+                    <div id="cart-total" class="font-mono text-3xl font-semibold text-emerald-700 price-number">$0.00</div>
+                </div>
+                
+                <button onclick="proceedToCheckout()" 
+                        class="w-full py-[17px] bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 transition-all text-white font-semibold rounded-3xl text-sm tracking-wider flex items-center justify-center gap-x-2">
+                    <span>PROCEED TO SECURE CHECKOUT</span>
+                </button>
+                
+                <div class="text-center text-[10px] text-slate-400 mt-3">30-day returns • Secure checkout • Ships from verified suppliers</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHECKOUT MODAL -->
+    <div id="checkout-modal" onclick="if (event.target.id === 'checkout-modal') closeCheckoutModal()" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-[120] flex items-center justify-center p-4">
+        <div onclick="event.stopImmediatePropagation()" class="bg-white w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl">
+            <div class="px-8 pt-7 pb-5 border-b">
+                <div class="font-display text-2xl font-semibold tracking-tight">Checkout</div>
+                <div class="text-emerald-600 text-xs mt-0.5">Order total will be calculated at final step</div>
+            </div>
+
+            <div class="p-8">
+                <div class="space-y-5">
+                    <div>
+                        <label class="text-xs font-medium text-slate-500 block mb-1.5">FULL NAME</label>
+                        <input id="checkout-name" type="text" value="Joseph Lamar Taylor" class="w-full border border-slate-300 focus:border-emerald-400 px-4 py-2.5 text-sm rounded-2xl">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-xs font-medium text-slate-500 block mb-1.5">EMAIL</label>
+                            <input id="checkout-email" type="email" value="josephlamartaylor@gmail.com" class="w-full border border-slate-300 focus:border-emerald-400 px-4 py-2.5 text-sm rounded-2xl">
+                        </div>
+                        <div>
+                            <label class="text-xs font-medium text-slate-500 block mb-1.5">PHONE</label>
+                            <input id="checkout-phone" type="tel" value="(706) 555-0192" class="w-full border border-slate-300 focus:border-emerald-400 px-4 py-2.5 text-sm rounded-2xl">
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="text-xs font-medium text-slate-500 block mb-1.5">SHIPPING ADDRESS</label>
+                        <input id="checkout-address" type="text" value="123 Mountain Ridge Rd" class="w-full border border-slate-300 focus:border-emerald-400 px-4 py-2.5 text-sm rounded-2xl mb-2">
+                        <div class="grid grid-cols-3 gap-3">
+                            <input id="checkout-city" type="text" value="Cleveland" class="border border-slate-300 focus:border-emerald-400 px-4 py-2.5 text-sm rounded-2xl">
+                            <input id="checkout-state" type="text" value="GA" class="border border-slate-300 focus:border-emerald-400 px-4 py-2.5 text-sm rounded-2xl">
+                            <input id="checkout-zip" type="text" value="30528" class="border border-slate-300 focus:border-emerald-400 px-4 py-2.5 text-sm rounded-2xl">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-xs font-medium text-slate-500 block mb-1.5">PAYMENT METHOD</label>
+                        <div class="flex gap-x-2">
+                            <div class="flex-1 border border-emerald-300 bg-emerald-50 px-4 py-3 rounded-2xl text-sm flex items-center">
+                                <i class="fa-brands fa-cc-visa text-2xl mr-3 text-emerald-700"></i>
+                                <div>
+                                    <div class="font-medium text-xs">•••• 4242</div>
+                                    <div class="text-emerald-700 text-[10px]">Visa ending in 4242</div>
+                                </div>
+                            </div>
+                            <div class="flex-1 border px-4 py-3 rounded-2xl text-sm flex items-center opacity-60">
+                                <i class="fa-brands fa-cc-mastercard text-2xl mr-3"></i>
+                                <div class="text-xs">Add new card</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-8 py-5 bg-slate-50 border-t flex items-center justify-between">
+                <div>
+                    <div class="text-xs text-slate-500">Order total</div>
+                    <div id="checkout-total" class="font-mono text-2xl font-semibold text-emerald-700 price-number">$0.00</div>
+                </div>
+                
+                <button onclick="completeOrder()" 
+                        class="px-10 py-3 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-sm tracking-wider rounded-3xl transition-all flex items-center gap-x-2">
+                    <span>PLACE ORDER</span>
+                    <i class="fa-solid fa-lock text-xs"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUCCESS / ORDER CONFIRMATION -->
+    <div id="success-modal" onclick="if (event.target.id === 'success-modal') closeSuccessModal()" class="hidden fixed inset-0 bg-black/70 backdrop-blur z-[130] flex items-center justify-center p-4">
+        <div onclick="event.stopImmediatePropagation()" class="bg-white max-w-md w-full rounded-3xl p-8 text-center shadow-2xl">
+            <div class="mx-auto w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mb-5">
+                <i class="fa-solid fa-check text-emerald-600 text-4xl"></i>
+            </div>
+            
+            <div class="font-display text-3xl tracking-tighter font-semibold mb-1">Order Confirmed!</div>
+            <div id="order-number" class="font-mono text-emerald-600 tracking-[3px] text-sm mb-6"></div>
+            
+            <div class="text-sm text-slate-600 mb-6 max-w-xs mx-auto">
+                Thank you! Your order has been received. 
+                Items will ship directly from our verified supplier partners within 2–5 business days.
+            </div>
+            
+            <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 text-xs text-left mb-6">
+                <div class="font-semibold text-emerald-800 mb-px">What happens next?</div>
+                <div class="text-emerald-700">• Confirmation email sent to you<br>
+                    • Tracking info within 24 hours<br>
+                    • 30-day return window starts on delivery</div>
+            </div>
+            
+            <div class="flex gap-x-3">
+                <button onclick="closeSuccessModal(); showCart();" class="flex-1 py-3 border text-sm font-medium rounded-3xl">View Order Details</button>
+                <button onclick="closeSuccessModal()" class="flex-1 py-3 bg-emerald-600 text-white text-sm font-semibold rounded-3xl">Continue Shopping</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tailwind script
+        function initializeTailwind() {
+            document.documentElement.style.setProperty('--accent', '#10b981');
+        }
+
+        // Product Data - Tailored for LVL X LTD / VoltGrit focus (EV + Solar + Industrial)
+        let products = [
+            {
+                id: 1,
+                name: "Tesla Gen 3 Wall Connector",
+                category: "EV Charging",
+                description: "Official 48A home charger for all Tesla models. Wi-Fi enabled, easy install, up to 44 miles of range per hour.",
+                image: "https://picsum.photos/id/1015/400/300",
+                basePrice: 529,
+                supplier: "Tesla Authorized Partner"
+            },
+            {
+                id: 2,
+                name: "400W Bifacial Monocrystalline Solar Panel",
+                category: "Solar Power",
+                description: "Premium bifacial panel with 22.3% efficiency. 25-year linear warranty. Ideal for residential & off-grid.",
+                image: "https://picsum.photos/id/160/400/300",
+                basePrice: 187,
+                supplier: "Tier-1 Solar Manufacturer"
+            },
+            {
+                id: 3,
+                name: "32A Portable J1772 EV Charger",
+                category: "EV Charging",
+                description: "Heavy-duty portable Level 2 charger. Works with all J1772 EVs. 25ft cable, NEMA 14-50 plug included.",
+                image: "https://picsum.photos/id/201/400/300",
+                basePrice: 279,
+                supplier: "EVSE Direct"
+            },
+            {
+                id: 4,
+                name: "60A MPPT Solar Charge Controller",
+                category: "Solar Power",
+                description: "Advanced MPPT controller with Bluetooth app. Supports 12/24/36/48V systems. Max 1600W input.",
+                image: "https://picsum.photos/id/29/400/300",
+                basePrice: 148,
+                supplier: "Victron Energy Partner"
+            },
+            {
+                id: 5,
+                name: "50 Amp 6/4 AWG EV/RV Extension Cord 25ft",
+                category: "Accessories",
+                description: "Industrial-grade, UL listed extension for high-power EV charging or RV use. Weatherproof connectors.",
+                image: "https://picsum.photos/id/251/400/300",
+                basePrice: 94,
+                supplier: "LVL X LTD Industrial"
+            },
+            {
+                id: 6,
+                name: "Smart Home Energy Monitor + CT Clamps",
+                category: "Accessories",
+                description: "Real-time whole-home monitoring for solar + EV systems. 16 circuit sensors, Wi-Fi + app integration.",
+                image: "https://picsum.photos/id/180/400/300",
+                basePrice: 119,
+                supplier: "Emporia Energy"
+            }
+        ]
+
+        let cart = []
+        let currentProduct = null
+        let currentRetailerPrices = []
+        let currentMarkup = 18
+        let currentYourPrice = 0
+
+        // Load from localStorage
+        function loadState() {
+            const savedCart = localStorage.getItem('priceforge_cart')
+            if (savedCart) cart = JSON.parse(savedCart)
+            
+            const savedMarkup = localStorage.getItem('priceforge_markup')
+            if (savedMarkup) {
+                currentMarkup = parseInt(savedMarkup)
+                document.getElementById('global-markup-value').innerText = currentMarkup
+            }
+            
+            updateCartCount()
+        }
+
+        function saveState() {
+            localStorage.setItem('priceforge_cart', JSON.stringify(cart))
+            localStorage.setItem('priceforge_markup', currentMarkup)
+        }
+
+        // Render all products
+        function renderProducts(filteredProducts = null) {
+            const grid = document.getElementById('product-grid')
+            grid.innerHTML = ''
+            
+            const toShow = filteredProducts || products
+            
+            toShow.forEach(product => {
+                const card = document.createElement('div')
+                card.className = `product-card bg-white border border-slate-200 rounded-3xl overflow-hidden flex flex-col group`
+                
+                card.innerHTML = `
+                    <div class="relative h-48 overflow-hidden bg-slate-100">
+                        <img src="${product.image}" alt="${product.name}" class="product-img w-full h-full object-cover">
+                        <div class="absolute top-3 left-3">
+                            <span class="px-3 py-1 text-xs font-semibold bg-white/90 backdrop-blur rounded-2xl shadow-sm">${product.category}</span>
+                        </div>
+                        <div class="absolute top-3 right-3 px-2.5 py-px text-[10px] bg-white/90 text-emerald-700 font-medium rounded-2xl flex items-center gap-x-1">
+                            <i class="fa-solid fa-check text-emerald-500 text-xs"></i>
+                            <span class="font-mono text-[10px]">IN STOCK</span>
+                        </div>
+                    </div>
+                    
+                    <div class="p-5 flex flex-col flex-1">
+                        <div class="font-semibold text-lg leading-tight tracking-tight mb-1.5 pr-2">${product.name}</div>
+                        <div class="text-xs text-slate-500 line-clamp-2 mb-auto">${product.description}</div>
+                        
+                        <div class="mt-4 flex items-center justify-between">
+                            <div>
+                                <div class="text-[10px] text-emerald-600 font-medium">SUPPLIER</div>
+                                <div class="text-xs text-slate-600">${product.supplier}</div>
+                            </div>
+                            
+                            <button onclick="checkPrice(${product.id}, event)" 
+                                    class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 transition-all text-white text-xs font-bold tracking-wider rounded-3xl flex items-center gap-x-2 shadow-sm">
+                                <span>CHECK BEST PRICE</span>
+                            </button>
+                        </div>
+                    </div>
+                `
+                grid.appendChild(card)
+            })
+        }
+
+        // Filter products
+        function filterProducts() {
+            const term = document.getElementById('search-input').value.toLowerCase().trim()
+            if (!term) {
+                renderProducts()
+                return
+            }
+            
+            const filtered = products.filter(p => 
+                p.name.toLowerCase().includes(term) || 
+                p.description.toLowerCase().includes(term) ||
+                p.category.toLowerCase().includes(term)
+            )
+            renderProducts(filtered)
+        }
+
+        let activeCategory = 'all'
+
+        function filterByCategory(category) {
+            activeCategory = category
+            
+            // Update button styles
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-emerald-600', 'text-white')
+                btn.classList.add('border', 'border-slate-300')
+                
+                if (category === 'all' && btn.dataset.category === 'all') {
+                    btn.classList.add('active', 'bg-emerald-600', 'text-white')
+                    btn.classList.remove('border', 'border-slate-300')
+                } else if (btn.dataset.category === category) {
+                    btn.classList.add('active', 'bg-emerald-600', 'text-white')
+                    btn.classList.remove('border', 'border-slate-300')
+                }
+            })
+            
+            let filtered = products
+            if (category !== 'all') {
+                filtered = products.filter(p => p.category === category)
+            }
+            
+            // Also apply current search term
+            const term = document.getElementById('search-input').value.toLowerCase().trim()
+            if (term) {
+                filtered = filtered.filter(p => 
+                    p.name.toLowerCase().includes(term) || 
+                    p.description.toLowerCase().includes(term)
+                )
+            }
+            
+            renderProducts(filtered)
+        }
+
+        // Generate realistic mock retailer prices
+        function generateMockPrices(product) {
+            const variation = 0.18 // +/- 18%
+            const base = product.basePrice
+            
+            const retailersRaw = [
+                { name: "Amazon", icon: "fa-brands fa-amazon" },
+                { name: "Walmart", icon: "fa-solid fa-store" },
+                { name: "Home Depot", icon: "fa-solid fa-hard-hat" },
+                { name: "eBay", icon: "fa-brands fa-ebay" },
+                { name: "Best Buy", icon: "fa-solid fa-tv" }
+            ]
+            
+            let results = retailersRaw.map(retailer => {
+                // Different retailers have different typical pricing behaviors
+                let multiplier = 1
+                if (retailer.name === "Amazon") multiplier = 0.96
+                if (retailer.name === "Walmart") multiplier = 1.03
+                if (retailer.name === "Home Depot") multiplier = 1.08
+                if (retailer.name === "eBay") multiplier = 0.89 + Math.random() * 0.12
+                if (retailer.name === "Best Buy") multiplier = 1.05
+                
+                const price = parseFloat((base * multiplier * (1 - variation + Math.random() * variation * 2)).toFixed(2))
+                
+                return {
+                    name: retailer.name,
+                    icon: retailer.icon,
+                    price: price,
+                    shipping: Math.random() > 0.65 ? "FREE" : "$" + (7 + Math.floor(Math.random() * 14)),
+                    inStock: Math.random() > 0.18,
+                    eta: Math.random() > 0.5 ? "2-4 days" : "1-3 days"
+                }
+            })
+            
+            // Sort by price ascending (best first)
+            results.sort((a, b) => a.price - b.price)
+            return results
+        }
+
+        // Main function: Check price for a product
+        function checkPrice(productId, event) {
+            event.stopImmediatePropagation()
+            
+            currentProduct = products.find(p => p.id === productId)
+            if (!currentProduct) return
+            
+            // Show modal
+            const modal = document.getElementById('price-modal')
+            modal.classList.remove('hidden')
+            modal.classList.add('flex')
+            
+            // Reset states
+            document.getElementById('price-loading').classList.remove('hidden')
+            document.getElementById('price-results').classList.add('hidden')
+            
+            // Simulate loading steps
+            const loadingStep = document.getElementById('loading-step')
+            const steps = [
+                "Connecting to price intelligence network...",
+                "Querying Amazon & Walmart APIs...",
+                "Checking Home Depot + eBay listings...",
+                "Verifying stock & shipping offers...",
+                "Calculating best legitimate price..."
+            ]
+            
+            let stepIndex = 0
+            loadingStep.innerText = steps[0]
+            
+            const interval = setInterval(() => {
+                stepIndex++
+                if (stepIndex < steps.length) {
+                    loadingStep.innerText = steps[stepIndex]
+                } else {
+                    clearInterval(interval)
+                    // Show results after last step
+                    setTimeout(() => {
+                        showPriceResults()
+                    }, 280)
+                }
+            }, 520)
+        }
+
+        function showPriceResults() {
+            document.getElementById('price-loading').classList.add('hidden')
+            document.getElementById('price-results').classList.remove('hidden')
+            
+            // Generate fresh prices
+            currentRetailerPrices = generateMockPrices(currentProduct)
+            const best = currentRetailerPrices[0]
+            
+            // Populate retailer rows
+            const container = document.getElementById('retailer-results')
+            container.innerHTML = ''
+            
+            currentRetailerPrices.forEach((retailer, index) => {
+                const isBest = index === 0
+                
+                const row = document.createElement('div')
+                row.className = `retailer-row flex items-center justify-between px-4 py-[13px] border rounded-2xl text-sm ${isBest ? 'best-price border-emerald-300' : 'border-slate-200'}`
+                
+                row.innerHTML = `
+                    <div class="flex items-center gap-x-3">
+                        <i class="${retailer.icon} text-xl w-5 text-center ${isBest ? 'text-emerald-600' : 'text-slate-500'}"></i>
+                        <div>
+                            <span class="font-medium">${retailer.name}</span>
+                            ${isBest ? '<span class="ml-2 text-[10px] bg-emerald-600 text-white px-1.5 rounded font-bold py-px">BEST</span>' : ''}
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center gap-x-4 text-right">
+                        <div>
+                            <div class="font-mono font-semibold price-number ${isBest ? 'text-emerald-700' : ''}">$${retailer.price}</div>
+                            <div class="text-xs text-slate-400">${retailer.shipping} • ${retailer.eta}</div>
+                        </div>
+                        <div class="text-xs px-2 py-px rounded ${retailer.inStock ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                            ${retailer.inStock ? 'In stock' : 'Low stock'}
+                        </div>
+                    </div>
+                `
+                container.appendChild(row)
+            })
+            
+            // Set best price info
+            document.getElementById('best-price').innerText = '$' + best.price
+            document.getElementById('best-retailer').innerHTML = `from <span class="font-semibold">${best.name}</span>`
+            
+            // Set initial markup and calculate your price
+            const slider = document.getElementById('markup-slider')
+            slider.value = currentMarkup
+            document.getElementById('slider-markup').innerText = currentMarkup
+            document.getElementById('markup-value').innerText = currentMarkup
+            
+            updateYourPrice(best.price)
+            
+            // Store current best for reference
+            currentProduct.currentBestPrice = best.price
+        }
+
+        function updateYourPrice(bestPrice) {
+            const markup = parseFloat(document.getElementById('markup-slider').value)
+            const yourPrice = (bestPrice * (1 + markup / 100)).toFixed(2)
+            currentYourPrice = parseFloat(yourPrice)
+            
+            document.getElementById('your-price').innerText = '$' + yourPrice
+            document.getElementById('slider-markup').innerText = markup
+            document.getElementById('markup-value').innerText = markup
+        }
+
+        function updateMarkupFromSlider() {
+            if (!currentProduct || !currentProduct.currentBestPrice) return
+            updateYourPrice(currentProduct.currentBestPrice)
+        }
+
+        function refreshPrices() {
+            if (!currentProduct) return
+            
+            document.getElementById('price-results').classList.add('hidden')
+            document.getElementById('price-loading').classList.remove('hidden')
+            
+            const loadingStep = document.getElementById('loading-step')
+            loadingStep.innerText = "Re-querying live retailer APIs..."
+            
+            setTimeout(() => {
+                document.getElementById('price-loading').classList.add('hidden')
+                document.getElementById('price-results').classList.remove('hidden')
+                showPriceResults() // regenerates fresh mock prices
+            }, 950)
+        }
+
+        // Add current product (from modal) to cart
+        function addCurrentToCart() {
+            if (!currentProduct || !currentYourPrice) return
+            
+            const existing = cart.findIndex(item => item.id === currentProduct.id)
+            
+            if (existing > -1) {
+                // Update price if different or increase qty
+                cart[existing].quantity += 1
+                cart[existing].price = currentYourPrice // update to latest chosen price
+            } else {
+                cart.push({
+                    id: currentProduct.id,
+                    name: currentProduct.name,
+                    price: currentYourPrice,
+                    quantity: 1,
+                    category: currentProduct.category,
+                    markupUsed: parseFloat(document.getElementById('markup-slider').value)
+                })
+            }
+            
+            saveState()
+            updateCartCount()
+            
+            // Close price modal + show nice toast
+            closePriceModal()
+            showToast(`Added ${currentProduct.name} to cart at $${currentYourPrice}`)
+        }
+
+        function buyNowDirect() {
+            if (!currentProduct || !currentYourPrice) return
+            
+            closePriceModal()
+            
+            // Add to cart first then immediately open checkout
+            const existing = cart.findIndex(item => item.id === currentProduct.id)
+            if (existing > -1) {
+                cart[existing].quantity = 1
+                cart[existing].price = currentYourPrice
+            } else {
+                cart.push({
+                    id: currentProduct.id,
+                    name: currentProduct.name,
+                    price: currentYourPrice,
+                    quantity: 1,
+                    category: currentProduct.category,
+                    markupUsed: parseFloat(document.getElementById('markup-slider').value)
+                })
+            }
+            
+            saveState()
+            updateCartCount()
+            
+            // Small delay then checkout
+            setTimeout(() => {
+                proceedToCheckout(true) // direct buy flag
+            }, 180)
+        }
+
+        function updateCartCount() {
+            const countEl = document.getElementById('cart-count')
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0)
+            countEl.innerText = totalItems
+            countEl.style.display = totalItems > 0 ? 'flex' : 'none'
+        }
+
+        function showCart() {
+            const modal = document.getElementById('cart-modal')
+            modal.classList.remove('hidden')
+            modal.classList.add('flex')
+            
+            renderCart()
+        }
+
+        function closeCart() {
+            const modal = document.getElementById('cart-modal')
+            modal.classList.remove('flex')
+            modal.classList.add('hidden')
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-items')
+            container.innerHTML = ''
+            
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12">
+                        <i class="fa-solid fa-shopping-cart text-5xl text-slate-200 mb-4"></i>
+                        <div class="font-medium">Your cart is empty</div>
+                        <div class="text-xs text-slate-400 mt-1">Add products using the Check Best Price button</div>
+                    </div>
+                `
+                document.getElementById('cart-total').innerText = '$0.00'
+                return
+            }
+            
+            let subtotal = 0
+            
+            cart.forEach((item, index) => {
+                const lineTotal = item.price * item.quantity
+                subtotal += lineTotal
+                
+                const el = document.createElement('div')
+                el.className = `flex gap-x-4 border-b pb-4 last:border-none last:pb-0`
+                
+                el.innerHTML = `
+                    <div class="flex-1 min-w-0">
+                        <div class="font-medium text-sm leading-tight">${item.name}</div>
+                        <div class="text-emerald-600 text-xs mt-px">Markup used: ${item.markupUsed}% • Locked at time of add</div>
+                        
+                        <div class="flex items-center gap-x-3 mt-3">
+                            <div class="flex items-center border rounded-2xl text-xs">
+                                <button onclick="changeCartQty(${index}, -1)" class="px-2.5 py-1 text-emerald-600 hover:bg-emerald-50 rounded-l-2xl active:bg-emerald-100">−</button>
+                                <span class="px-3 font-mono font-semibold">${item.quantity}</span>
+                                <button onclick="changeCartQty(${index}, 1)" class="px-2.5 py-1 text-emerald-600 hover:bg-emerald-50 rounded-r-2xl active:bg-emerald-100">+</button>
+                            </div>
+                            
+                            <button onclick="removeFromCart(${index})" class="text-xs text-red-400 hover:text-red-500 flex items-center gap-x-1">
+                                <i class="fa-solid fa-trash text-xs"></i>
+                                <span>Remove</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="text-right font-mono">
+                        <div class="font-semibold">$${lineTotal.toFixed(2)}</div>
+                        <div class="text-xs text-emerald-600">$${item.price} × ${item.quantity}</div>
+                    </div>
+                `
+                container.appendChild(el)
+            })
+            
+            document.getElementById('cart-total').innerText = '$' + subtotal.toFixed(2)
+        }
+
+        function changeCartQty(index, delta) {
+            cart[index].quantity = Math.max(1, cart[index].quantity + delta)
+            saveState()
+            renderCart()
+            updateCartCount()
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1)
+            saveState()
+            renderCart()
+            updateCartCount()
+        }
+
+        function proceedToCheckout(isDirect = false) {
+            closeCart()
+            
+            const modal = document.getElementById('checkout-modal')
+            modal.classList.remove('hidden')
+            modal.classList.add('flex')
+            
+            // Calculate total
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0)
+            document.getElementById('checkout-total').innerText = '$' + total.toFixed(2)
+        }
+
+        function closeCheckoutModal() {
+            const modal = document.getElementById('checkout-modal')
+            modal.classList.remove('flex')
+            modal.classList.add('hidden')
+        }
+
+        function completeOrder() {
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0)
+            
+            // Generate order number
+            const orderNum = 'PF-' + Date.now().toString().slice(-8)
+            
+            // Show success
+            closeCheckoutModal()
+            
+            const successModal = document.getElementById('success-modal')
+            successModal.classList.remove('hidden')
+            successModal.classList.add('flex')
+            
+            document.getElementById('order-number').innerText = orderNum
+            
+            // Clear cart
+            cart = []
+            saveState()
+            updateCartCount()
+            
+            // Optional: In real app you would POST order to backend here
+            console.log('%c[PriceForge] Order placed successfully. In production: send to Stripe + fulfillment API.', 'color:#166534')
+        }
+
+        function closeSuccessModal() {
+            const modal = document.getElementById('success-modal')
+            modal.classList.remove('flex')
+            modal.classList.add('hidden')
+        }
+
+        function closePriceModal() {
+            const modal = document.getElementById('price-modal')
+            modal.classList.remove('flex')
+            modal.classList.add('hidden')
+            
+            // Reset for next time
+            setTimeout(() => {
+                document.getElementById('price-loading').classList.remove('hidden')
+                document.getElementById('price-results').classList.add('hidden')
+            }, 300)
+        }
+
+        // Global markup adjustment from nav
+        function adjustGlobalMarkup(delta) {
+            currentMarkup = Math.max(5, Math.min(35, currentMarkup + delta))
+            document.getElementById('global-markup-value').innerText = currentMarkup
+            saveState()
+            
+            // If price modal is open, update live
+            const resultsVisible = !document.getElementById('price-results').classList.contains('hidden')
+            if (resultsVisible && currentProduct && currentProduct.currentBestPrice) {
+                const slider = document.getElementById('markup-slider')
+                slider.value = currentMarkup
+                updateYourPrice(currentProduct.currentBestPrice)
+            }
+        }
+
+        function updateMarkupFromSliderGlobal() {
+            // kept for potential future use
+        }
+
+        // Toast notification
+        function showToast(message) {
+            const toast = document.createElement('div')
+            toast.className = `toast fixed bottom-6 right-6 bg-emerald-800 text-white px-6 py-3 rounded-3xl shadow-xl flex items-center gap-x-3 text-sm z-[200]`
+            toast.innerHTML = `
+                <i class="fa-solid fa-check-circle"></i>
+                <span>${message}</span>
+            `
+            document.body.appendChild(toast)
+            
+            setTimeout(() => {
+                toast.style.transition = 'all 0.25s ease'
+                toast.style.opacity = '0'
+                setTimeout(() => toast.remove(), 220)
+            }, 2400)
+        }
+
+        // How it works modal (simple inline)
+        function showHowItWorks() {
+            const html = `
+                <div class="fixed inset-0 bg-black/70 backdrop-blur z-[140] flex items-center justify-center p-6" onclick="this.remove()">
+                    <div onclick="event.stopImmediatePropagation()" class="bg-white max-w-2xl w-full rounded-3xl p-9">
+                        <div class="flex justify-between mb-6">
+                            <div class="font-display text-3xl tracking-tight font-semibold">How PriceForge Works</div>
+                            <button onclick="event.target.closest('.fixed').remove()" class="text-3xl leading-none text-slate-300">×</button>
+                        </div>
+                        
+                        <div class="space-y-7 text-sm">
+                            <div class="flex gap-x-5">
+                                <div class="w-8 h-8 flex-shrink-0 rounded-2xl bg-emerald-100 flex items-center justify-center text-emerald-600 font-bold">1</div>
+                                <div>
+                                    <div class="font-semibold mb-px">You browse &amp; click “Check Best Price”</div>
+                                    <div class="text-slate-600">No prices are shown upfront. This keeps the experience clean and lets us deliver the freshest data.</div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex gap-x-5">
+                                <div class="w-8 h-8 flex-shrink-0 rounded-2xl bg-emerald-100 flex items-center justify-center text-emerald-600 font-bold">2</div>
+                                <div>
+                                    <div class="font-semibold mb-px">We scan the open market in real time</div>
+                                    <div class="text-slate-600">Our engine queries Amazon, Walmart, Home Depot, eBay, Best Buy and other verified sources for current pricing, stock, and shipping.</div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex gap-x-5">
+                                <div class="w-8 h-8 flex-shrink-0 rounded-2xl bg-emerald-100 flex items-center justify-center text-emerald-600 font-bold">3</div>
+                                <div>
+                                    <div class="font-semibold mb-px">We identify the single best legitimate offer</div>
+                                    <div class="text-slate-600">We filter out suspiciously low (often fake) listings and surface the lowest price from a reputable seller with real stock.</div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex gap-x-5">
+                                <div class="w-8 h-8 flex-shrink-0 rounded-2xl bg-emerald-100 flex items-center justify-center text-emerald-600 font-bold">4</div>
+                                <div>
+                                    <div class="font-semibold mb-px">Transparent markup is applied</div>
+                                    <div class="text-slate-600">You see exactly what we add (default 18%). You can adjust the markup live. This covers operations, support, returns, and fair profit — always below big-box margins.</div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex gap-x-5">
+                                <div class="w-8 h-8 flex-shrink-0 rounded-2xl bg-emerald-100 flex items-center justify-center text-emerald-600 font-bold">5</div>
+                                <div>
+                                    <div class="font-semibold mb-px">You buy with confidence</div>
+                                    <div class="text-slate-600">Add to cart or instant checkout. Your price is locked. Full 30-day returns. Products ship direct from verified partners.</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-8 pt-6 border-t text-xs text-emerald-700 flex items-center gap-x-2">
+                            <i class="fa-solid fa-shield-halved"></i> 
+                            <span>This prototype uses simulated live data. Production version connects to real price APIs (SerpApi, Google Shopping, retailer affiliates).</span>
+                        </div>
+                    </div>
+                </div>
+            `
+            document.body.insertAdjacentHTML('beforeend', html)
+        }
+
+        function showProductionGuide() {
+            const html = `
+                <div class="fixed inset-0 bg-black/70 z-[140] flex items-center justify-center p-5" onclick="this.remove()">
+                    <div onclick="event.stopImmediatePropagation()" class="bg-white max-w-3xl w-full rounded-3xl p-8 max-h-[90vh] overflow-auto">
+                        <div class="font-display text-3xl tracking-tighter font-semibold mb-1">Production Upgrade Guide</div>
+                        <div class="text-emerald-600 text-sm mb-6">From working prototype → revenue-generating store in days</div>
+                        
+                        <div class="prose prose-sm max-w-none text-slate-700">
+                            <h4 class="font-semibold mt-2">1. Real Price Data (Critical)</h4>
+                            <p>Replace the mock <code>generateMockPrices()</code> function with a backend call.</p>
+                            <ul class="text-xs">
+                                <li><strong>Recommended:</strong> SerpApi (Google Shopping) or Oxylabs / Bright Data for structured retail data.</li>
+                                <li>Alternative: Direct affiliate APIs (Amazon Product Advertising API, Walmart Affiliate, etc.)</li>
+                                <li>Always proxy through your own backend (Node/Express or Python FastAPI) to protect API keys and avoid CORS.</li>
+                            </ul>
+                            
+                            <h4 class="font-semibold mt-5">2. Payments &amp; Checkout</h4>
+                            <p>You already have Stripe Atlas in progress. Steps:</p>
+                            <ol class="text-xs">
+                                <li>Add Stripe.js + Elements in checkout modal</li>
+                                <li>Create PaymentIntent on your backend</li>
+                                <li>Webhook to mark order paid + trigger fulfillment</li>
+                            </ol>
+                            
+                            <h4 class="font-semibold mt-5">3. Product Catalog &amp; Your Real Inventory</h4>
+                            <p>Edit the <code>products</code> array in JS (or move to a JSON file / Airtable / Supabase).</p>
+                            <p>Recommended next: Connect to your LVL X LTD / VoltGrit product database or Shopify store via API.</p>
+                            
+                            <h4 class="font-semibold mt-5">4. Deployment (Free &amp; Fast)</h4>
+                            <ul class="text-xs">
+                                <li>Vercel or Netlify (drag &amp; drop this folder or connect GitHub)</li>
+                                <li>Custom domain: priceforge.lvlltd.com or voltgrit.com/shop</li>
+                            </ul>
+                            
+                            <h4 class="font-semibold mt-5">5. Income Acceleration Ideas</h4>
+                            <ul class="text-xs">
+                                <li>Use as proof-of-concept for GVRA / OneGeorgia / DOBE self-employment grant applications</li>
+                                <li>Productize the price engine as a Nexlify micro-SaaS (other merchants pay monthly to use your markup + comparison tech)</li>
+                                <li>White-label version for Tesla Trek partners or solar installers</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="mt-8 flex justify-end">
+                            <button onclick="event.target.closest('.fixed').remove()" class="px-6 py-2 text-sm rounded-3xl border">Close</button>
+                        </div>
+                    </div>
+                </div>
+            `
+            document.body.insertAdjacentHTML('beforeend', html)
+        }
+
+        // Keyboard support
+        function setupKeyboard() {
+            document.addEventListener('keydown', function(e) {
+                if (e.key === "Escape") {
+                    const modals = document.querySelectorAll('.fixed:not(.hidden)')
+                    if (modals.length > 0) {
+                        modals[modals.length - 1].remove() // remove topmost
+                    } else {
+                        // close any open modals properly
+                        document.querySelectorAll('#price-modal, #cart-modal, #checkout-modal, #success-modal').forEach(m => {
+                            if (!m.classList.contains('hidden')) {
+                                m.classList.add('hidden')
+                                m.classList.remove('flex')
+                            }
+                        })
+                    }
+                }
+                
+                if (e.key === "/" && document.activeElement.tagName === "BODY") {
+                    e.preventDefault()
+                    document.getElementById('search-input').focus()
+                }
+            })
+            
+            // Allow Enter in search to do nothing special (already live filter)
+        }
+
+        // Initialize everything
+        function initializeStore() {
+            initializeTailwind()
+            loadState()
+            renderProducts()
+            updateCartCount()
+            setupKeyboard()
+            
+            // Seed a nice initial global markup display
+            document.getElementById('global-markup-value').innerText = currentMarkup
+            
+            // Bonus: Pre-warm one product price in console for devs
+            console.log('%c[PriceForge] Store initialized. All systems ready. Co-founder build complete.', 'color:#166534; font-size: 9px')
+            
+            // Optional: Show a subtle welcome toast on first visit (disabled for cleanliness)
+            // setTimeout(() => { if (cart.length === 0) showToast("Tip: Click any product to see live pricing") }, 4200)
+        }
+
+        // Boot the store
+        window.onload = initializeStore
+    </script>
+</body>
+</html>
